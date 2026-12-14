@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Fanpu music tools",
+    "zh": "翻谱练琴插件索引"
+  },
+  "plugins": [
+    {
+      "name": "dsh-fanpu-score-toolkit",
+      "title": {
+        "en": "Fanpu Score Toolkit",
+        "zh": "翻谱练琴·转谱工具箱"
+      },
+      "description": {
+        "en": "Convert MusicXML, MIDI and numbered notation, preview piano audio, and optionally import the score into WeChat.",
+        "zh": "MusicXML、MIDI、简谱互转，双谱钢琴试听和微信扫码导谱。"
+      },
+      "author": "芦中人",
+      "homepage": "https://github.com/githubfordevelop/musicxml-to-jianpu#deepseek-harness",
+      "repository": {
+        "url": "https://github.com/githubfordevelop/musicxml-to-jianpu"
+      },
+      "versions": [
+        {
+          "version": "1.0.55",
+          "publishTimestamp": 1797232336,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/githubfordevelop/musicxml-to-jianpu",
+            "commit": "d0a3d60d6331886c52a676f973cce4ab5cf40edb"
+          }
+        }
+      ]
+    }
+  ]
+}
