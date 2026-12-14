@@ -1,0 +1,17 @@
+{
+  "name": "dsh-fanpu-score-toolkit",
+  "version": "1.0.55",
+  "description": "翻谱练琴·转谱工具箱：MusicXML、MIDI、简谱互转，双谱钢琴试听与微信导谱。",
+  "author": "芦中人",
+  "license": "MIT",
+  "main": "dsh-provider.mjs",
+  "exports": { ".": "./dsh-provider.mjs", "./package.json": "./package.json" },
+  "keywords": ["dsh-plugin", "deepseek-harness", "agent-skills", "musicxml", "jianpu"],
+  "repository": "https://github.com/githubfordevelop/musicxml-to-jianpu",
+  "homepage": "https://github.com/githubfordevelop/musicxml-to-jianpu#deepseek-harness",
+  "files": [
+    "cordis.patch.yml", "dsh-provider.mjs", "SKILL.md", "_meta.json", "config.json",
+    "*.js", "*.css", "*.html", "assets", "examples", "lib", "references", "scripts"
+  ],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

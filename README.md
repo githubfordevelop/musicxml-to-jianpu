@@ -12,6 +12,24 @@ npx skills add githubfordevelop/musicxml-to-jianpu
 
 也可在 [GitHub Releases](https://github.com/githubfordevelop/musicxml-to-jianpu/releases) 下载 ZIP。WorkBuddy 用户可以从 [SkillHub](https://skillhub.cn/skills/indiv-skillhub/musicxml-to-jianpu) 获取版本。
 
+## DeepSeek Harness
+
+在 DeepSeek Harness 桌面端打开「插件 → 添加插件」，粘贴以下安装包链接，安装后启用：
+
+```text
+https://github.com/githubfordevelop/musicxml-to-jianpu/releases/download/v1.0.55/dsh-fanpu-score-toolkit-1.0.55.tgz
+```
+
+也可在「插件 → 发现 → 添加索引源」添加[翻谱练琴插件索引](https://raw.githubusercontent.com/githubfordevelop/musicxml-to-jianpu/main/dsh-index.json)，再搜索「翻谱练琴」。如果没有「发现」标签，先打开实验性插件「自定义插件索引」。
+
+CLI 用户可运行：
+
+```sh
+dsh plugin --profile web add https://github.com/githubfordevelop/musicxml-to-jianpu/releases/download/v1.0.55/dsh-fanpu-score-toolkit-1.0.55.tgz
+```
+
+在新会话输入「用翻谱练琴的两小节样谱生成双谱，只保存在本机」。已在 DeepSeek Harness 0.2.1-rc.3 验证插件安装、技能加载及样谱转谱。发微信导入码时会用到翻谱练琴的在线服务。
+
 ## 试一份两小节样谱
 
 解压 ZIP 或进入仓库目录后运行：
