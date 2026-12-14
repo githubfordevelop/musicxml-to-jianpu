@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>翻谱练琴 · 同谱挑战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193b32;background:#f4f6f1;font:17px/1.55 system-ui,sans-serif}main{max-width:44rem;margin:0 auto;padding:clamp(1rem,4vw,3rem)}h1{font:600 clamp(2rem,6vw,3.5rem)/1.18 Georgia,serif;overflow-wrap:anywhere;margin:.3em 0}.meta,footer{font-size:.88rem;color:#50695e}.bar{display:flex;gap:1rem;justify-content:space-between;align-items:center}article{background:#fff;padding:clamp(1rem,4vw,2rem);margin:1rem 0;border:1px solid #d2dfd4;border-radius:15px}h2{font-size:1.3rem;margin:1rem 0}.notes{display:flex;flex-wrap:wrap;gap:.7rem;padding:.75rem;background:#edf3ee;border-radius:8px}.note{min-width:2rem;text-align:center;font:600 1.6rem/1.6 Georgia,serif}.note small{display:block;font:normal .8rem/1.3 system-ui}.mark{border-bottom:2px solid #196c50}.actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}button{font:inherit;cursor:pointer;border:1px solid #b1c6b9;border-radius:8px;padding:.6rem .9rem;color:#20483b;background:#fff;min-height:44px}button.primary,.right{background:#16624a;color:#fff}.wrong{color:#893d28;background:#ffe8df}button:focus-visible{outline:3px solid #e79228;outline-offset:2px}[hidden]{display:none!important}.print-page{display:none}footer{margin-top:2rem}a{color:inherit}.muted{color:#52685f}
+@media print{body{background:#fff;color:#000}.interactive,footer{display:none}main{padding:0;max-width:none}.print-page{display:block}.print-item{break-inside:avoid;border-top:1px solid #999;padding:.45rem 0}.key{break-before:page}h1{font-size:19pt}.notes{padding:.25rem}.note{font-size:15pt}.meta{color:#333}}
+.portable{margin:1rem 0;break-inside:avoid}.portable svg{width:min(100%,23rem);height:auto;shape-rendering:crispEdges;background:#fff}.portable figcaption{font-size:.88rem}details.transfer{margin-top:1rem}details.transfer summary{cursor:pointer;color:#215141;padding:.5rem 0}@media print{details.transfer{display:block}details.transfer summary{display:none}.portable svg{width:62mm}}
+details.rhythm summary{cursor:pointer;font-weight:600;padding:.6rem 0;color:#215141}#tap-pad{width:100%;margin-top:.8rem;min-height:68px;touch-action:manipulation}#tap-pad:disabled{color:#6e7d74;background:#e9ede7}#tap-notation .notes{margin:.3rem 0 .7rem}
+</style>
+<main>
+<header><div class="meta">翻谱练琴 · 同谱挑战</div><h1 id="title"></h1><p id="score-meta"></p><p id="reminder"></p></header>
+<div class="interactive"><article id="card"></article><div class="actions"><button id="print">打印题卡和答题页</button><button id="pack">保存电脑练习包</button><button id="handoff" hidden>保存本轮答题进度</button></div></div>
+<details id="rhythm-panel" class="interactive rhythm"><summary>听原句，跟拍一次</summary>
+<article><div id="tap-notation"></div><div class="actions"><button id="tap-demo">先听原句</button><button id="tap-start">开始跟拍</button></div>
+<button id="tap-pad" class="primary" disabled>点这里敲击，或按空格</button><p id="tap-status" role="status"></p><div id="tap-result"></div><button id="tap-export" hidden>保存跟拍记录</button></article></details>
+<section class="print-page" id="paper"></section>
+<!-- MINI_PROGRAM_CODE -->
+<footer>作者 芦中人　<a href="mailto:1358889594@qq.com">1358889594@qq.com</a><br>听辨示范采用 Versilian Community Sample Library 的 Joachim’s Piano 录音（CC0），按音高移调。<a href="https://versilian-studios.com/vcsl-keys/">录音来源</a></footer>
+</main>
+<script>
+'use strict'
+const lesson = /*__PAYLOAD__*/null
+const { pack, questions } = lesson
+const $ = id => document.getElementById(id)
+function add(parent, tag, content, cls) {
+  const node = document.createElement(tag)
+  if (content !== undefined) node.textContent = content
+  if (cls) node.className = cls
+  parent.append(node)
+  return node
+}
+function button(row, label, handler, cls) {
+  const item = add(row, 'button', label, cls)
+  item.onclick = handler
+  return item
+}
+function save(name, prefix, value) {
+  const blob = new Blob([prefix, '\n', JSON.stringify(value), '\n'], {type:'text/plain;charset=utf-8'})
+  const url = URL.createObjectURL(blob)
+  const link = add(document.body,'a')
+  link.href = url; link.download = name + '.txt'; link.click(); link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+let answers = [...lesson.savedAnswers], index = answers.length, masked = false, audio, playSerial = 0
+const playing = new Set(), buffers = new Map()
+function stop() {
+  playSerial++
+  for (const source of playing) { try { source.stop() } catch (_) {} }
+  playing.clear()
+}
+async function listen(pitches, feedback) {
+  suspendRhythm()
+  stop()
+  const serial = playSerial
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)()
+    await audio.resume()
+    const notes = await Promise.all(pitches.map(async midi => {
+      const sample = lesson.samples.reduce((a,b) => Math.abs(a.root - midi) <= Math.abs(b.root - midi) ? a : b)
+      if (!buffers.has(sample.root)) {
+        const bytes = Uint8Array.from(atob(sample.wav), c => c.charCodeAt(0))
+        buffers.set(sample.root, audio.decodeAudioData(bytes.buffer))
+      }
+      return { midi, root: sample.root, buffer: await buffers.get(sample.root) }
+    }))
+    if (serial !== playSerial) return
+    const t = audio.currentTime + .03
+    notes.forEach((n, i) => {
+      const source = audio.createBufferSource(), gain = audio.createGain(), start = t + i * .75
+      source.buffer = n.buffer; source.playbackRate.value = 2 ** ((n.midi - n.root) / 12)
+      gain.gain.setValueAtTime(.8,start); gain.gain.setTargetAtTime(.001,start+.50,.045)
+      source.connect(gain).connect(audio.destination); playing.add(source)
+      source.onended = () => { playing.delete(source); source.disconnect(); gain.disconnect() }
+      source.start(start); source.stop(start+.72)
+    })
+  } catch (_) { feedback.textContent = '浏览器播放失败，请检查声音设置后重试。'; buffers.clear() }
+}
+function notation(parent, q, hide, durations) {
+  const row = add(parent,'div',undefined,'notes')
+  q.notes.forEach((note,i) => {
+    const el = add(row,'span',hide && q.noteIndex === i ? '？' : note.pitch + (note.tie ? '⌒' : ''),'note')
+    if (q.noteIndex === i) el.classList.add('mark')
+    if (durations) add(el,'small',note.length)
+  })
+}
+function show() {
+  stop()
+  const partial = answers.length > 0 && answers.length < questions.length
+  $('handoff').hidden = !partial
+  const card = $('card')
+  card.replaceChildren()
+  if (index === questions.length) {
+    const mistakes = new Map()
+    let hits = 0
+    questions.forEach((q,i) => {
+      if (answers[i] === q.answer) hits++
+      else mistakes.set(q.bar, (mistakes.get(q.bar) || 0)+1)
+    })
+    add(card,'h2','答对 '+hits+' / '+questions.length+' 题')
+    const wrong = pack.score.bars.map(b => b.number).filter(n => mistakes.has(n)).sort((a,b)=>mistakes.get(b)-mistakes.get(a))
+    add(card,'p',wrong.length ? '优先练原谱第 '+wrong.join('、')+' 小节。' : '这一段全部答对，可以连起来演奏一次。')
+    const row = add(card,'div',undefined,'actions')
+    button(row,'保存答题结果',()=>save('翻谱挑战结果','FANPU_CHALLENGE_RESULT_V1',{pack,answers}),'primary')
+    button(row,'再来一轮',()=>{ index=0; answers=[]; masked=false; show() })
+    return
+  }
+  const q = questions[index], answered = answers.length > index
+  add(card,'div','第 '+q.bar+' 小节 · '+q.name+'　'+(index+1)+' / '+questions.length,'meta')
+  add(card,'h2',q.prompt)
+  if (q.kind !== 'ear' || answered) notation(card,q,masked && !answered,q.kind==='rhythm')
+  const row = add(card,'div',undefined,'actions')
+  const feedback = add(card,'p',undefined,'muted')
+  feedback.setAttribute('aria-live','polite')
+  if (q.kind === 'ear') button(row,'听两个音 · 钢琴',()=>listen(q.pitches,feedback))
+  if (q.kind === 'memory' && !masked && !answered) {
+    button(row,'记住了，遮住一个音',()=>{ masked = true; show() },'primary')
+    return
+  }
+  q.choices.forEach(choice => {
+    const b = button(row,choice,()=>{ if (answers.length !== index) return; answers.push(choice); show() })
+    b.disabled = answered
+    if (answered && choice === q.answer) b.className='right'
+    else if (answered && choice === answers[index]) b.className='wrong'
+  })
+  if (answered) {
+    feedback.textContent = (answers[index]===q.answer ? '答对了。' : '答案是「'+q.answer+'」。')+q.explanation
+    button(card,index+1===questions.length?'看本次结果':'下一题',()=>{ index++; masked=false; show() },'primary')
+  }
+}
+function paper() {
+  const paper = $('paper')
+  add(paper,'h2','练习题卡')
+  add(paper,'p','听辨题由搭档参考答题页演奏。')
+  questions.forEach((q,i)=>{
+    const item=add(paper,'section',undefined,'print-item')
+    add(item,'h3',(i+1)+'. 第 '+q.bar+' 小节 · '+q.name)
+    add(item,'p',q.prompt)
+    if (q.kind!=='ear') notation(item,q,true,q.kind==='rhythm')
+    add(item,'p',q.choices.map(c=>'□ '+c).join('　　 '))
+  })
+  add(paper,'h2','答题页','key')
+  questions.forEach((q,i)=>{ const p=add(paper,'div',undefined,'print-item'); add(p,'b',(i+1)+'. 第 '+q.bar+' 小节　'+q.answer); add(p,'p',q.explanation) })
+}
+$('title').textContent = pack.score.title
+$('score-meta').textContent = '1 = '+pack.score.key+'　'+pack.score.meter+'　'+pack.score.tempo+' 拍/分'
+$('reminder').textContent = pack.reminder
+$('print').onclick = () => print()
+$('handoff').onclick = () => save('翻谱接着练','FANPU_CHALLENGE_HANDOFF_V1',{pack,answers})
+$('pack').onclick = () => save('翻谱同谱挑战','FANPU_PRACTICE_PACK_V1',pack)
+window.addEventListener('pagehide',stop)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+/*__RHYTHM_ENGINE__*/
+const suspendRhythm = attachRhythmPanel(lesson.rhythm,pack)
+for (const bar of lesson.rhythm.notation) {
+  add($('tap-notation'),'div','第 '+bar.number+' 小节','meta')
+  notation($('tap-notation'),bar,false,true)
+}
+paper(); show()
+</script>
+</html>
